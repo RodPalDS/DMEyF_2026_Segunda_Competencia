@@ -1,0 +1,6 @@
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+.Rhistory
+/palpa.csv
+competencia_02*.csv*

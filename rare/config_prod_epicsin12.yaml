@@ -1,0 +1,81 @@
+# config_prod_epicsin12.yaml -- WF_RARE.R, brazo "epicsin12", modo "produccion".
+# [8/12] epicsin12 = epic SIN lag/delta 12 (WF_RARE.R no los agrega para este brazo). Todo lo demas, identico a
+# config_epic.yaml. Prueba lo que el profesor puso en 'Lo que realmente funciona' (7/12): lags 1 y 2 sin 12.
+# Workflow Epic del profesor (wf-epic/config-epic.yaml, publicado el 6/12) + sin3 (borra internet, tmobile_app y
+# cmobile_app_trx). Diferencias con rare, todas tomadas de config-epic.yaml:
+#   - lags y deltas 1, 2 y 12 (WF_RARE.R los agrega para brazo epic)
+#   - busqueda sin particion 70/30: training_pct 100
+#   - feature_fraction_bynode 0.2
+#   - hessiano buscado en escala log2 entre 0.01 y 100 (min_sum_hessian_in_leaf_log; LightGBM recibe 2^x)
+#   - 8 pruebas iniciales + 10 inteligentes (iteraciones 10)
+#   - 128 semillas en el modelo final
+# Igual que nuestros otros brazos: semillas primigenias, meses, undersampling 0.10, num_threads 2 (VMs de 2 vCPU),
+# cortes 9000-15000 y rutas del bucket. La semilla primigenia la pasa correr_rare.sh en la variable SEMILLA.
+
+brazo: "epicsin12"     # baseline | sin3 | fe | combinado | lag12 | sin3b2 | epic | epicsin12
+modo: "produccion"            # experimento (mide en future) | produccion (future sin clase: arma las listas de envio)
+
+directorios:
+  datasets: "/home/ds/buckets/b1/datasets"
+  exp: "/home/ds/buckets/b1/exp/competencia2"
+
+training:
+  semilla_primigenia: [571369]
+  train: [201901,201902,201903,201904,201905,201906,201907,201908,201909,201910,201911,201912,202001,202002,202003,202004,202005,202006,202007,202008,202009,202010,202011,202012,202101,202102,202103,202104]
+  validate: [202106]
+  train_final: [201901,201902,201903,201904,201905,201906,201907,201908,201909,201910,201911,201912,202001,202002,202003,202004,202005,202006,202007,202008,202009,202010,202011,202012,202101,202102,202103,202104,202105,202106]
+  future: [202108]
+  undersampling: 0.10              # busqueda (config del profesor; el README de rare dice 2%, el config 10%)
+  undersampling_final: 0.10        # final
+  hp_conversion: true              # con 0.10 y 0.10 no cambia nada
+  training_pct: 100               # Epic: la busqueda usa todos los meses de train (rare: 70)
+  cortes: !expr seq(from = 9000, to = 15000, by = 500)
+  semillas_finales: 128           # Epic (rare: 64)
+  campos_excluidos: ["numero_de_cliente", "foto_mes", "clase_ternaria"]
+
+bayesian:
+  kmaldicion: 3
+  ksemillerio: 32
+  repe: 1
+  iteraciones: 10                  # Epic: iteraciones_inteligentes 10 (rare: 4)
+  init: 8
+
+lgbm:
+  hs:
+    learning_rate: !expr paradox::p_dbl(lower = 0.1, upper = 1.5)
+    min_sum_hessian_in_leaf_log: !expr paradox::p_dbl(lower = log2(1e-2), upper = log2(100))   # Epic
+  fijos:
+    boosting: "gbdt"
+    objective: "binary"
+    metric: "auc"
+    feature_pre_filter: FALSE
+    first_metric_only: FALSE
+    boost_from_average: TRUE
+    force_row_wise: TRUE
+    deterministic: TRUE
+    verbosity: -100
+    max_depth : -1
+    min_gain_to_split : 0
+    lambda_l1 : 0.0
+    lambda_l2 : 0.0
+    max_bin : 31
+    num_threads : 2
+    bagging_fraction : 1.0
+    pos_bagging_fraction : 1.0
+    neg_bagging_fraction : 1.0
+    is_unbalance : FALSE
+    scale_pos_weight : 1.0
+    drop_rate : 0.1
+    max_drop : 50
+    skip_drop : 0.5
+    extra_trees : FALSE
+    early_stopping : 0
+    min_data_in_leaf : 0
+    feature_fraction : 0.50
+    feature_fraction_bynode : 0.2   # Epic (rare: 1.0)
+    learning_rate : 0.005          # lo pisa la busqueda
+    num_iterations : 32
+    num_leaves : 32
+    min_sum_hessian_in_leaf : 1.0e-02   # lo pisa la busqueda (2^min_sum_hessian_in_leaf_log)
+
+notify: ""   # opcional: URL de un tema de ntfy.sh para recibir avisos de avance

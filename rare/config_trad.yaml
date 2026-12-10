@@ -1,0 +1,82 @@
+# config_trad.yaml -- WF_RARE.R, brazo "trad", modo "experimento". [agregado 9/12]
+# LightGBM tradicional (el de BF_NUEVO de los Experimentos Colaborativos) con las columnas de sin3: lags 1 y 2 y sin
+# internet, tmobile_app ni cmobile_app_trx. SIN busqueda (bayesian$sin_busqueda): cada semilla usa los
+# hiperparametros que eligio la busqueda de BF_NUEVO para esa semilla (learning_rate 0.005, miles de arboles y de
+# hojas, feature_fraction 0.5, feature_fraction_bynode 0.2, min_data_in_leaf 0). Un solo modelo por corrida
+# (semillas_finales 1): cada modelo tarda ~75 min en una VM de 2 vCPU. Meses, undersampling y rutas: iguales a sin3.
+
+brazo: "trad"          # baseline | sin3 | ... | epic | epicsin12 | trad
+modo: "experimento"            # experimento (mide en future) | produccion (future sin clase: arma las listas de envio)
+
+directorios:
+  datasets: "/home/ds/buckets/b1/datasets"
+  exp: "/home/ds/buckets/b1/exp/competencia2"
+
+training:
+  semilla_primigenia: [571369]
+  train: [201901,201902,201903,201904,201905,201906,201907,201908,201909,201910,201911,201912,202001,202002,202003,202004,202005,202006,202007,202008,202009,202010,202011,202012,202101,202102]
+  validate: [202104]
+  train_final: [201901,201902,201903,201904,201905,201906,201907,201908,201909,201910,201911,201912,202001,202002,202003,202004,202005,202006,202007,202008,202009,202010,202011,202012,202101,202102,202103,202104]
+  future: [202106]
+  undersampling: 0.10              # busqueda (config del profesor; el README de rare dice 2%, el config 10%)
+  undersampling_final: 0.10        # final
+  hp_conversion: true              # con 0.10 y 0.10 no cambia nada
+  training_pct: 70
+  cortes: !expr seq(from = 9000, to = 15000, by = 500)
+  semillas_finales: 1             # un solo LightGBM tradicional por corrida
+  campos_excluidos: ["numero_de_cliente", "foto_mes", "clase_ternaria"]
+
+bayesian:
+  sin_busqueda: TRUE             # [9/12] sin busqueda: usa lgbm$finales_por_semilla
+  kmaldicion: 3
+  ksemillerio: 32
+  repe: 1
+  iteraciones: 4
+  init: 8
+
+lgbm:
+  hs:
+    learning_rate: !expr paradox::p_dbl(lower = 0.1, upper = 1.5)
+    min_sum_hessian_in_leaf: !expr paradox::p_dbl(lower = 1.0, upper = 100)
+  finales_por_semilla:   # [9/12] hiperparametros que eligio la busqueda de BF_NUEVO para cada semilla (Experimentos
+                         # Colaborativos, repo RodPalDS/exp_colab_pond_temp, resultados/01_baseline/BFN_<semilla>/resumen.csv)
+    "571369": {num_iterations: 3208, num_leaves: 1726, min_sum_hessian_in_leaf: 0.0109376895265222}
+    "849571": {num_iterations: 3622, num_leaves: 1848, min_sum_hessian_in_leaf: 0.0752645018853116}
+    "355049": {num_iterations: 3527, num_leaves: 1462, min_sum_hessian_in_leaf: 0.0622288535391292}
+    "655531": {num_iterations: 3200, num_leaves: 1454, min_sum_hessian_in_leaf: 0.0842167386807827}
+    "700103": {num_iterations: 2236, num_leaves: 2001, min_sum_hessian_in_leaf: 0.0714619798294555}
+  fijos:
+    boosting: "gbdt"
+    objective: "binary"
+    metric: "auc"
+    feature_pre_filter: FALSE
+    first_metric_only: FALSE
+    boost_from_average: TRUE
+    force_row_wise: TRUE
+    deterministic: TRUE
+    verbosity: -100
+    max_depth : -1
+    min_gain_to_split : 0
+    lambda_l1 : 0.0
+    lambda_l2 : 0.0
+    max_bin : 31
+    num_threads : 2
+    bagging_fraction : 1.0
+    pos_bagging_fraction : 1.0
+    neg_bagging_fraction : 1.0
+    is_unbalance : FALSE
+    scale_pos_weight : 1.0
+    drop_rate : 0.1
+    max_drop : 50
+    skip_drop : 0.5
+    extra_trees : FALSE
+    early_stopping : 0
+    min_data_in_leaf : 0
+    feature_fraction : 0.50
+    feature_fraction_bynode : 0.20  # BF_NUEVO
+    learning_rate : 0.005          # BF_NUEVO (fijo)
+    num_iterations : 3000          # lo pisa finales_por_semilla
+    num_leaves : 1500              # lo pisa finales_por_semilla
+    min_sum_hessian_in_leaf : 0.05     # lo pisa finales_por_semilla
+
+notify: ""   # opcional: URL de un tema de ntfy.sh para recibir avisos de avance

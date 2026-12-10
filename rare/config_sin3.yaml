@@ -1,0 +1,72 @@
+# config_sin3.yaml -- WF_RARE.R, brazo "sin3", modo "experimento".
+# Es el config-rare.yaml del profesor con: tus semillas, num_threads 2 (VMs de 2 vCPU), rutas del bucket,
+# brazo y modo. Los cuatro brazos tienen EXACTAMENTE el mismo config salvo el campo "brazo".
+# La semilla primigenia la pasa correr_rare.sh en la variable SEMILLA (pisa a semilla_primigenia).
+
+brazo: "sin3"          # baseline | sin3 | fe | combinado
+modo: "experimento"            # experimento (mide en future) | produccion (future sin clase: arma las listas de envio)
+
+directorios:
+  datasets: "/home/ds/buckets/b1/datasets"
+  exp: "/home/ds/buckets/b1/exp/competencia2"
+
+training:
+  semilla_primigenia: [571369]
+  train: [201901,201902,201903,201904,201905,201906,201907,201908,201909,201910,201911,201912,202001,202002,202003,202004,202005,202006,202007,202008,202009,202010,202011,202012,202101,202102]
+  validate: [202104]
+  train_final: [201901,201902,201903,201904,201905,201906,201907,201908,201909,201910,201911,201912,202001,202002,202003,202004,202005,202006,202007,202008,202009,202010,202011,202012,202101,202102,202103,202104]
+  future: [202106]
+  undersampling: 0.10              # busqueda (config del profesor; el README de rare dice 2%, el config 10%)
+  undersampling_final: 0.10        # final
+  hp_conversion: true              # con 0.10 y 0.10 no cambia nada
+  training_pct: 70
+  cortes: !expr seq(from = 9000, to = 15000, by = 500)
+  semillas_finales: 64
+  campos_excluidos: ["numero_de_cliente", "foto_mes", "clase_ternaria"]
+
+bayesian:
+  kmaldicion: 3
+  ksemillerio: 32
+  repe: 1
+  iteraciones: 4
+  init: 8
+
+lgbm:
+  hs:
+    learning_rate: !expr paradox::p_dbl(lower = 0.1, upper = 1.5)
+    min_sum_hessian_in_leaf: !expr paradox::p_dbl(lower = 1.0, upper = 100)
+  fijos:
+    boosting: "gbdt"
+    objective: "binary"
+    metric: "auc"
+    feature_pre_filter: FALSE
+    first_metric_only: FALSE
+    boost_from_average: TRUE
+    force_row_wise: TRUE
+    deterministic: TRUE
+    verbosity: -100
+    max_depth : -1
+    min_gain_to_split : 0
+    lambda_l1 : 0.0
+    lambda_l2 : 0.0
+    max_bin : 31
+    num_threads : 2
+    bagging_fraction : 1.0
+    pos_bagging_fraction : 1.0
+    neg_bagging_fraction : 1.0
+    is_unbalance : FALSE
+    scale_pos_weight : 1.0
+    drop_rate : 0.1
+    max_drop : 50
+    skip_drop : 0.5
+    extra_trees : FALSE
+    early_stopping : 0
+    min_data_in_leaf : 0
+    feature_fraction : 0.50
+    feature_fraction_bynode : 1.0
+    learning_rate : 0.005          # lo pisa la busqueda
+    num_iterations : 32
+    num_leaves : 32
+    min_sum_hessian_in_leaf : 1.0e-06   # lo pisa la busqueda
+
+notify: ""   # opcional: URL de un tema de ntfy.sh para recibir avisos de avance

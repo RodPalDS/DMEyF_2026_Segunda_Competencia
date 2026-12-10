@@ -1,0 +1,2 @@
+brazo,modo,semilla_primigenia,columnas,ganancia_validacion_BO_M,bo_learning_rate,bo_min_sum_hessian_in_leaf_log,final_min_sum_hessian_in_leaf,final_learning_rate,num_iterations,num_leaves,semillas_finales
+epicsin12,produccion,355049,747,502.728736263736,0.718662774209366,4.1896778153291,18.2481437978691,0.718662774209366,32,32,128
